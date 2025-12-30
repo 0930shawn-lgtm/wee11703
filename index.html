@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>台灣遊蕩犬分析</title>
+    <!-- 使用 Tailwind CSS 加強美學 (外部資源) -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- 使用 Leaflet 地圖庫 (外部資源) -->
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <style>
+        .map-container { height: 500px; width: 100%; border-radius: 1rem; z-index: 10; }
+    </style>
+</head>
+<body class="bg-slate-50 text-slate-900 antialiased">
+
+    <div class="max-w-5xl mx-auto px-4 py-12">
+        <!-- 1. 標題與 2. 作者 -->
+        <header class="text-center mb-12">
+            <h1 class="text-5xl font-black text-indigo-900 mb-4">台灣遊蕩犬分析</h1>
+            <div class="text-lg font-medium text-slate-600">
+                作者：<span class="text-indigo-600">劉峻廷</span>
+            </div>
+        </header>
+
+        <!-- 3. 前言 (約150字) -->
+        <section class="bg-white p-8 rounded-3xl shadow-sm border border-slate-200 mb-10">
+            <h2 class="text-2xl font-bold text-slate-700 mb-4 border-l-4 border-indigo-600 pl-4">前言</h2>
+            <p class="leading-relaxed text-slate-600 text-lg">
+                本網頁致力於呈現 113 年各縣市遊蕩犬的分布現況，具備深遠的社會價值。透過數據透明化，能協助公眾與政府更精確地掌握流浪犬族群規模，進而優化結紮資源配置、提升收容管理效能並降低人犬衝突，促進共融社會。資料來源係根據農業部「動物保護資訊網」公布之調查報告 [1]，並結合內政部 112 年 12 月的人口統計資料 [2]，確保分析具有權威性與科學基礎，為台灣動保政策提供數據支持。
+            </p>
+        </section>
+
+        <!-- 4. 互動式地圖 (地理分布) -->
+        <div class="bg-white p-6 rounded-3xl shadow-sm border border-slate-200 mb-10">
+            <h3 class="text-xl font-bold mb-4 text-slate-700">互動地圖一：全台地理分布與密度概況</h3>
+            <div id="mapGeographic" class="map-container mb-4"></div>
+            <!-- 關鍵數字分析一 -->
+            <div class="bg-indigo-50 p-4 rounded-xl border border-indigo-100">
+                <h4 class="font-bold text-indigo-900 mb-1">關鍵數字分析 (一)</h4>
+                <p class="text-indigo-800 text-sm">
+                    全國遊蕩犬估計總數為 141,584 隻 [2]。由地圖顏色可見，熱點集中於中南部。臺南市以 19,990 隻位居全國之冠 [1]；若以密度來看，臺東縣每百人有 4.04 隻遊蕩犬 [2]，密度最高，反映偏鄉管理挑戰。
+                </p>
+            </div>
+        </div>
+
+        <!-- 5. 互動式地圖 (依數值排序) -->
+        <div class="bg-white p-6 rounded-3xl shadow-sm border border-slate-200 mb-10">
+            <h3 class="text-xl font-bold mb-4 text-slate-700">互動地圖二：數據排序分布 (由高至低)</h3>
+            <div id="mapSorted" class="map-container mb-4"></div>
+            <!-- 關鍵數字分析二 -->
+            <div class="bg-orange-50 p-4 rounded-xl border border-orange-100">
+                <h4 class="font-bold text-orange-900 mb-1">關鍵數字分析 (二)</h4>
+                <p class="text-orange-800 text-sm">
+                    依數值排序，前三名分別為臺南、嘉義縣及高雄市，皆突破萬隻大關 [1, 2]。雖然新北市人口最多 [1]，但其遊蕩犬每百人密度僅 0.25 [1]，與嘉義縣 (3.50) [2] 形成強烈對比，顯示人口密度與犬隻分布呈現負相關。
+                </p>
+            </div>
+        </div>
+
+        <footer class="text-center text-slate-400 text-xs">
+            數據來源：農業部動物保護資訊網、內政部社會經濟資料服務平台 [1, 2]
+        </footer>
+    </div>
+
+    <script>
+        // 資料集 (來源 [1], [2])
+        const rawData = [
+            { city: "新北市", pop: 4041120, count: 9982, ratio: 0.25, lat: 25.01, lng: 121.46 },
+            { city: "臺北市", pop: 2511886, count: 1908, ratio: 0.08, lat: 25.03, lng: 121.56 },
+            { city: "臺中市", pop: 2845909, count: 8542, ratio: 0.30, lat: 24.14, lng: 120.67 },
+            { city: "臺南市", pop: 1859946, count: 19990, ratio: 1.07, lat: 22.99, lng: 120.21 },
+            { city: "高雄市", pop: 2737941, count: 10200, ratio: 0.37, lat: 22.62, lng: 120.30 },
+            { city: "桃園市", pop: 2317445, count: 7893, ratio: 0.34, lat: 24.99, lng: 121.30 },
+            { city: "宜蘭縣", pop: 449890, count: 1630, ratio: 0.36, lat: 24.75, lng: 121.75 },
+            { city: "新竹縣", pop: 589289, count: 2396, ratio: 0.41, lat: 24.83, lng: 121.01 },
+            { city: "苗栗縣", pop: 534575, count: 7403, ratio: 1.38, lat: 24.56, lng: 120.82 },
+            { city: "彰化縣", pop: 1239048, count: 9313, ratio: 0.75, lat: 24.07, lng: 120.54 },
+            { city: "南投縣", pop: 477094, count: 9644, ratio: 2.02, lat: 23.91, lng: 120.68 },
+            { city: "雲林縣", pop: 659468, count: 4934, ratio: 0.75, lat: 23.70, lng: 120.43 },
+            { city: "嘉義縣", pop: 484560, count: 16944, ratio: 3.50, lat: 23.45, lng: 120.25 },
+            { city: "屏東縣", pop: 794997, count: 10024, ratio: 1.26, lat: 22.67, lng: 120.48 },
+            { city: "臺東縣", pop: 211544, count: 8551, ratio: 4.04, lat: 22.75, lng: 121.14 },
+            { city: "花蓮縣", pop: 317489, count: 6983, ratio: 2.20, lat: 23.97, lng: 121.60 },
+            { city: "澎湖縣", pop: 107739, count: 520, ratio: 0.48, lat: 23.57, lng: 119.57 },
+            { city: "基隆市", pop: 362255, count: 3112, ratio: 0.86, lat: 25.12, lng: 121.74 },
+            { city: "新竹市", pop: 456475, count: 516, ratio: 0.11, lat: 24.81, lng: 120.96 },
+            { city: "嘉義市", pop: 263584, count: 906, ratio: 0.34, lat: 23.47, lng: 120.44 },
+            { city: "金門縣", pop: 144149, count: 167, ratio: 0.12, lat: 24.44, lng: 118.37 },
+            { city: "連江縣", pop: 14039, count: 26, ratio: 0.19, lat: 26.15, lng: 119.93 }
+        ];
+
+        // 顏色分級函數
+        function getMarkerColor(count) {
+            return count > 15000 ? '#b91c1c' : // 深紅
+                   count > 8000  ? '#ea580c' : // 橘
+                   count > 4000  ? '#f59e0b' : // 黃
+                                   '#10b981';   // 綠
+        }
+
+        // 初始化地圖函數
+        function initMap(id, dataList) {
+            const map = L.map(id).setView([23.7, 120.9], 7);
+            L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png').addTo(map);
+
+            dataList.forEach((item, index) => {
+                const marker = L.circleMarker([item.lat, item.lng], {
+                    radius: 8 + (item.count / 2000),
+                    fillColor: getMarkerColor(item.count),
+                    color: "#fff",
+                    weight: 2,
+                    fillOpacity: 0.8
+                }).addTo(map);
+
+                const rankText = id === 'mapSorted' ? `<b>排名：第 ${index + 1} 名</b><br>` : '';
+                marker.bindPopup(`
+                    <div class="text-sm">
+                        ${rankText}
+                        <h4 class="font-bold text-lg text-indigo-900">${item.city}</h4>
+                        <p>113年估計數：<b>${item.count.toLocaleString()}</b></p>
+                        <p>每百人犬數：<b>${item.ratio}</b></p>
+                        <p class="text-xs text-slate-400 mt-1">人口數：${item.pop.toLocaleString()}</p>
+                    </div>
+                `);
+            });
+        }
+
+        // 執行初始化
+        initMap('mapGeographic', rawData);
+        initMap('mapSorted', [...rawData].sort((a, b) => b.count - a.count));
+
+    </script>
+</body>
+</html>
